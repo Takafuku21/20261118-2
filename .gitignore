@@ -3,3 +3,7 @@
 *.trace.db
 *.lock.db
 *.temp.db
+
+# Uploaded attachments are runtime data and must not be committed.
+uploads/
+backups/

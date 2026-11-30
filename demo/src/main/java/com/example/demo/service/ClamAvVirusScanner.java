@@ -53,6 +53,8 @@ public class ClamAvVirusScanner implements VirusScanner {
 			if (!response.endsWith(" OK")) {
 				throw new IOException("ClamAV returned an unrecognized scan response");
 			}
+		} catch (IOException exception) {
+			throw new VirusScanUnavailableException(exception);
 		}
 	}
 

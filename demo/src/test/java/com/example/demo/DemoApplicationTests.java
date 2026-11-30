@@ -1043,4 +1043,45 @@ class DemoApplicationTests {
 		assertEquals(LocalDate.of(2026, 12, 25), registeredTodo.getDeadline());
 	}
 
+	@Test
+	void legacyOperationColumnsAreMigratedWithoutLosingHistoryAndAllowCreateAndUpdate() throws Exception {
+		jdbcTemplate.update("INSERT INTO todo_history (todo_id, operation_name) VALUES (-1, 'CREATE')");
+		jdbcTemplate.update("INSERT INTO audit_logs (todo_id, operation_name, outcome) VALUES (-1, 'CREATE', 'SUCCESS')");
+		jdbcTemplate.execute("ALTER TABLE todo_history ALTER COLUMN operation_name RENAME TO action");
+		jdbcTemplate.execute("ALTER TABLE audit_logs ALTER COLUMN operation_name RENAME TO action");
+		try {
+			var initializer = new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+					new org.springframework.core.io.ClassPathResource("schema.sql"));
+			initializer.execute(jdbcTemplate.getDataSource());
+			initializer.execute(jdbcTemplate.getDataSource()); // Safe on subsequent startups.
+			assertEquals("CREATE", jdbcTemplate.queryForObject(
+					"SELECT operation_name FROM todo_history WHERE todo_id = -1", String.class));
+			assertEquals("CREATE", jdbcTemplate.queryForObject(
+					"SELECT operation_name FROM audit_logs WHERE todo_id = -1", String.class));
+
+			mockMvc.perform(post("/todo/complete")
+						.param("title", "Migration registration")
+						.param("author", "Takashi")
+						.param("priority", "MEDIUM")
+						.param("categoryId", "")
+						.param("deadline", "2026-11-26"))
+					.andExpect(status().is3xxRedirection())
+					.andExpect(redirectedUrl("/todo"));
+			Long id = jdbcTemplate.queryForObject("SELECT id FROM todos WHERE title = 'Migration registration'", Long.class);
+			mockMvc.perform(post("/todo/{id}/update", id).param("title", "Migration update"))
+					.andExpect(status().is3xxRedirection())
+					.andExpect(redirectedUrl("/todo"));
+			assertEquals("Migration update", todoMapper.findById(id).getTitle());
+			assertEquals(List.of("CREATE", "UPDATE"), jdbcTemplate.queryForList(
+					"SELECT operation_name FROM todo_history WHERE todo_id = ? ORDER BY id", String.class, id));
+			assertEquals(List.of("SUCCESS", "SUCCESS"), jdbcTemplate.queryForList(
+					"SELECT outcome FROM audit_logs WHERE todo_id = ? ORDER BY id", String.class, id));
+		} finally {
+			jdbcTemplate.execute("ALTER TABLE todo_history ALTER COLUMN IF EXISTS action RENAME TO operation_name");
+			jdbcTemplate.execute("ALTER TABLE audit_logs ALTER COLUMN IF EXISTS action RENAME TO operation_name");
+			jdbcTemplate.update("DELETE FROM todo_history WHERE todo_id = -1");
+			jdbcTemplate.update("DELETE FROM audit_logs WHERE todo_id = -1");
+		}
+	}
+
 }

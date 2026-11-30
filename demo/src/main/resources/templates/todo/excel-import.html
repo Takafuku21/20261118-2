@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+ <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Excelインポート | ToDo</title>
+ <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body><main class="container py-5">
+ <div class="d-flex justify-content-between align-items-center mb-4"><h1 class="h2">Excelインポート</h1><a class="btn btn-outline-secondary" th:href="@{/todo}">一覧へ戻る</a></div>
+ <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+ <p class="text-muted">ファイルを選択 → プレビューで確認 → 正常な行を登録</p>
+ <form method="post" enctype="multipart/form-data" th:action="@{/todo/excel/preview}">
+  <div class="rounded-3 p-5 text-center mb-4" style="border:2px dashed #adb5bd; background:#f8f9fa">
+   <label for="excel-file" class="h4 d-block mb-3">Excelファイルを選択</label>
+   <p class="text-muted">.xlsx形式・5MB以下・最大1,000行</p>
+   <input id="excel-file" name="file" type="file" accept=".xlsx" class="form-control mx-auto" style="max-width:36rem" required>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mb-4"><button class="btn btn-success" type="submit">プレビューを表示</button><a class="btn btn-outline-secondary" th:href="@{/todo/excel/template}">テンプレートダウンロード</a></div>
+ </form>
+ <div class="card"><div class="card-body">
+  <h2 class="h5">入力ルール</h2>
+  <ul class="mb-0">
+   <li>タイトル（100文字以内）・ステータス（未完了／完了）・優先度（高／中／低）は必須です。</li>
+   <li>カテゴリは登録済みの名前を入力してください。空欄は「カテゴリなし」です。</li>
+   <li>日付はExcelの日付セル、yyyy-MM-dd または yyyy/MM/dd。作成日の空欄は登録日時、期限日の空欄は未設定です。</li>
+   <li>IDは空欄で構いません。ExcelのIDは使用せず、すべて新しいIDを自動採番します。</li>
+   <li>同じユーザーのタイトル・カテゴリ・期限日が一致する行は重複として除外します。ステータスや優先度の違いでは追加しません。</li>
+   <li>最初のシートを読み込みます。数式は使わず値を入力してください。エラー行を除いて登録できます。</li>
+   <li>既存データの上書き・削除は行いません。</li>
+  </ul>
+ </div></div>
+</main></body></html>

@@ -3,7 +3,6 @@ package com.example.demo.service;
 import java.io.IOException;
 import java.util.List;
 
-import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 import org.springframework.web.multipart.MultipartFile;
@@ -38,7 +37,7 @@ public class TodoAttachmentService {
 			if (attachmentMapper.insert(attachment) != 1) {
 				throw new IllegalStateException("Attachment metadata was not inserted");
 			}
-		} catch (DataAccessException | IllegalStateException exception) {
+		} catch (RuntimeException exception) {
 			try {
 				fileStorageService.deleteStoredFile(attachment.getStoredFilename());
 			} catch (IOException cleanupException) {

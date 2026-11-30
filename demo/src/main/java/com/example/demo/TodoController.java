@@ -13,6 +13,7 @@ import com.example.demo.service.FileStorageService;
 import com.example.demo.service.TodoService;
 import com.example.demo.service.TodoAttachmentService;
 import com.example.demo.service.VirusDetectedException;
+import com.example.demo.service.VirusScanUnavailableException;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +23,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -159,10 +161,13 @@ public class TodoController {
 			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
 		} catch (AttachmentRejectedException exception) {
 			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+		} catch (VirusScanUnavailableException exception) {
+			logger.error("Virus scan failed for todo {}", todoId, exception);
+			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
 		} catch (IOException exception) {
 			logger.error("Attachment upload failed for todo {}", todoId, exception);
 			redirectAttributes.addFlashAttribute(
-					"errorMessage", "ウイルスチェックまたはファイル保存に失敗しました");
+					"errorMessage", "添付ファイルの読み込みまたは保存に失敗しました");
 		}
 		return "redirect:/todo/" + todoId + "/edit";
 	}
@@ -181,6 +186,8 @@ public class TodoController {
 					.build();
 			return ResponseEntity.ok()
 					.contentType(MediaType.parseMediaType(attachment.getContentType()))
+					.header("X-Content-Type-Options", "nosniff")
+					.cacheControl(CacheControl.noStore())
 					.header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
 					.body(resource);
 		} catch (NoSuchFileException exception) {
@@ -218,13 +225,16 @@ public class TodoController {
 			@RequestParam(required = false) LocalDate deadline,
 			RedirectAttributes redirectAttributes,
 			@AuthenticationPrincipal AuthenticatedUser user) {
+		Todo todo = todoService.findById(id);
+		if (todo == null) {
+			redirectAttributes.addFlashAttribute("errorMessage", "ToDoが見つかりません");
+			return "redirect:/todo";
+		}
 		Category category = categoryId == null ? null : categoryService.findById(categoryId);
 		if (categoryId != null && category == null) {
 			redirectAttributes.addFlashAttribute("errorMessage", "カテゴリを選択し直してください");
 			return "redirect:/todo";
 		}
-		Todo todo = new Todo();
-		todo.setId(id);
 		todo.setTitle(title);
 		todo.setCompleted(completed);
 		todo.setPriority(priority);
@@ -292,6 +302,12 @@ public class TodoController {
 		todo.setDeadline(deadline);
 		todoService.register(todo);
 		return "redirect:/todo";
+	}
+
+	@GetMapping("/complete")
+	public String openCompleteUrl() {
+		// Completion is a POST operation; a direct browser visit should return to the form.
+		return "redirect:/todo/new";
 	}
 
 	@DeleteMapping("/{id}")

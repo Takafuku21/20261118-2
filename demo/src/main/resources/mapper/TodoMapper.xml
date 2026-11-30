@@ -114,8 +114,8 @@
 
 	<insert id="insert" parameterType="com.example.demo.Todo"
 			useGeneratedKeys="true" keyProperty="id">
-		INSERT INTO todos (user_id, title, author, completed, priority, category_id, deadline)
-		VALUES (#{userId}, #{title}, #{author}, #{completed}, #{priority}, #{category.id}, #{deadline})
+		INSERT INTO todos (user_id, title, author, completed, priority, category_id, deadline, created_at)
+		VALUES (#{userId}, #{title}, #{author}, #{completed}, #{priority}, #{category.id}, #{deadline}, COALESCE(#{createdAt}, CURRENT_TIMESTAMP))
 	</insert>
 
 	<delete id="deleteById" parameterType="long">

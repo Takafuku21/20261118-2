@@ -55,6 +55,11 @@
 	<div th:if="${errorMessage}" class="alert alert-danger fade show auto-dismiss-alert" role="alert"
 		 th:text="${errorMessage}"></div>
 
+	<div class="d-flex flex-wrap gap-2 mb-4">
+		<a class="btn btn-outline-success" th:href="@{/todo/excel/import}">Excelインポート</a>
+		<a class="btn btn-outline-secondary" th:href="@{/todo/excel/export(keyword=${keyword},categoryId=${categoryId},sort=${sort},direction=${direction})}">Excelエクスポート</a>
+		<a class="btn btn-outline-secondary" th:href="@{/todo/excel/template}">テンプレートダウンロード</a>
+	</div>
 	<form method="get" action="/todo" class="row g-2 align-items-center mb-3">
 		<input type="hidden" name="page" value="0">
 		<input type="hidden" name="sort" th:value="${sort}">

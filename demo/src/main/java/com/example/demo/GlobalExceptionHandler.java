@@ -11,6 +11,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.servlet.ModelAndView;
 
 /** Handles exceptions raised by MVC pages. The API-specific advice takes precedence for REST requests. */
@@ -46,6 +47,16 @@ public class GlobalExceptionHandler {
 		return errorPage(HttpStatus.FORBIDDEN, "このページを表示する権限がありません。", exception, response);
 	}
 
+	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+	public ModelAndView handleMethodNotAllowed(
+			HttpRequestMethodNotSupportedException exception,
+			HttpServletRequest request,
+			HttpServletResponse response) {
+		logger.warn("Unsupported HTTP method {} at {}", exception.getMethod(), request.getRequestURI());
+		return errorPage(HttpStatus.METHOD_NOT_ALLOWED,
+				"この操作はサポートされていません。画面のボタンから操作してください。", exception, response);
+	}
+
 	@ExceptionHandler(Exception.class)
 	public ModelAndView handleUnexpectedException(
 			Exception exception, HttpServletRequest request, HttpServletResponse response) {
@@ -57,7 +68,7 @@ public class GlobalExceptionHandler {
 	private ModelAndView errorPage(
 			HttpStatus status, String message, Exception exception, HttpServletResponse response) {
 		response.setStatus(status.value());
-		String viewName = status == HttpStatus.FORBIDDEN ? "error/403" : "error/" + status.value();
+		String viewName = "error/" + status.value();
 		ModelAndView modelAndView = new ModelAndView(viewName);
 		modelAndView.addObject("status", status.value());
 		modelAndView.addObject("message", message);

@@ -32,6 +32,22 @@ class ClamAvVirusScannerTests {
 						"infected".getBytes(StandardCharsets.UTF_8)));
 	}
 
+	@Test
+	void reportsUnavailableScannerWhenConnectionIsRefused() throws Exception {
+		int port;
+		try (ServerSocket server = new ServerSocket(0)) {
+			port = server.getLocalPort();
+		}
+		assertThrows(VirusScanUnavailableException.class,
+				() -> new ClamAvVirusScanner("127.0.0.1", port, 1000).scan(new byte[] {1}));
+	}
+
+	@Test
+	void rejectsScannerErrorResponse() {
+		assertThrows(VirusScanUnavailableException.class,
+				() -> sendToScanner("stream: scan failed ERROR", new byte[] {1}));
+	}
+
 	private static String sendToScanner(String response, byte[] content) throws Exception {
 		try (ServerSocket server = new ServerSocket(0)) {
 			ExecutorService executor = Executors.newSingleThreadExecutor();

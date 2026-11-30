@@ -1,6 +1,7 @@
 package com.example.demo.service;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
@@ -50,7 +51,10 @@ public class FileStorageService {
 
 		String originalFilename = sanitizeFilename(upload.getOriginalFilename());
 		String extension = getAllowedExtension(originalFilename);
-		byte[] content = upload.getBytes();
+		byte[] content;
+		try (InputStream input = upload.getInputStream()) {
+			content = input.readNBytes(MAX_FILE_SIZE + 1);
+		}
 		if (content.length == 0 || content.length > MAX_FILE_SIZE) {
 			throw new AttachmentRejectedException("ファイルサイズが許可範囲外です");
 		}
@@ -125,7 +129,7 @@ public class FileStorageService {
 		String normalizedPath = submittedFilename.replace('\\', '/');
 		String filename = normalizedPath.substring(normalizedPath.lastIndexOf('/') + 1);
 		filename = Normalizer.normalize(filename, Normalizer.Form.NFC)
-				.replaceAll("[\\p{Cntrl}]", "_")
+				.replaceAll("[\\p{Cntrl}\\p{Cf}]", "_")
 				.trim()
 				.replaceAll("[. ]+$", "");
 		if (filename.isBlank() || filename.equals(".") || filename.equals("..")) {
