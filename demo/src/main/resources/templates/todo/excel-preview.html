@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>インポート内容の確認 | ToDo</title>
+<html lang="ja" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title th:text="#{excel.preview.title}">インポート内容の確認 | ToDo</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"></head>
-<body><main class="container-fluid px-4 py-5">
- <h1 class="h2 mb-4">インポート内容の確認</h1>
- <div class="alert alert-info">登録予定：<strong th:text="${preview.validCount}"></strong>件 ／ エラー：<strong th:text="${preview.errorCount}"></strong>件。まだ登録されていません。</div>
- <p>正常な行だけを新規登録します。IDは自動採番されます。プレビューの有効期限は30分です。</p>
+<body><div th:replace="~{fragments/language-switch :: switch}"></div><main class="container-fluid px-4 py-5">
+ <h1 class="h2 mb-4" th:text="#{excel.preview.title}">インポート内容の確認</h1>
+ <div class="alert alert-info"><span th:text="#{excel.preview.registered}">登録予定：</span><strong th:text="${preview.validCount}"></strong> ／ <span th:text="#{excel.preview.errors}">エラー：</span><strong th:text="${preview.errorCount}"></strong> <span th:text="#{excel.preview.notRegistered}">まだ登録されていません。</span></div>
+ <p th:text="#{excel.preview.description}">正常な行だけを新規登録します。IDは自動採番されます。プレビューの有効期限は30分です。</p>
  <div class="table-responsive"><table class="table table-bordered align-middle">
-  <thead class="table-light"><tr><th>Excel行</th><th>ID（参考）</th><th>タイトル</th><th>ステータス</th><th>優先度</th><th>カテゴリ</th><th>作成日</th><th>期限日</th><th>検証結果</th></tr></thead>
+  <thead class="table-light"><tr><th th:text="#{excel.preview.row}">Excel行</th><th th:text="#{excel.preview.id}">ID（参考）</th><th th:text="#{todo.list.titleColumn}">タイトル</th><th th:text="#{todo.list.status}">ステータス</th><th th:text="#{todo.list.priority}">優先度</th><th th:text="#{todo.list.category}">カテゴリ</th><th th:text="#{todo.list.createdAt}">作成日</th><th th:text="#{todo.list.deadline}">期限日</th><th th:text="#{excel.preview.validation}">検証結果</th></tr></thead>
   <tbody><tr th:each="row : ${preview.rows}" th:classappend="${!row.valid} ? 'table-danger'">
    <th th:text="${row.number}"></th><td th:each="value : ${row.values}" th:text="${value}" style="max-width:25rem;overflow-wrap:anywhere"></td>
-   <td><span th:if="${row.valid}" class="text-success">登録可能</span><ul th:unless="${row.valid}" class="mb-0"><li th:each="error : ${row.errors}" th:text="${error}"></li></ul></td>
+   <td><span th:if="${row.valid}" class="text-success" th:text="#{excel.preview.valid}">登録可能</span><ul th:unless="${row.valid}" class="mb-0"><li th:each="error : ${row.errors}" th:text="${error}"></li></ul></td>
   </tr></tbody>
  </table></div>
  <form method="post" th:action="@{/todo/excel/import}" class="d-flex flex-wrap gap-2 mt-3">
   <input type="hidden" name="token" th:value="${preview.token}">
-  <button type="submit" class="btn btn-success" th:disabled="${preview.validCount == 0}" th:text="|正常な ${preview.validCount} 件を登録する|"></button>
-  <a class="btn btn-outline-secondary" th:href="@{/todo/excel/import}">ファイルを選び直す</a><a class="btn btn-outline-secondary" th:href="@{/todo}">キャンセル</a>
+  <button type="submit" class="btn btn-success" th:disabled="${preview.validCount == 0}" th:text="#{excel.preview.import(${preview.validCount})}"></button>
+  <a class="btn btn-outline-secondary" th:href="@{/todo/excel/import}" th:text="#{excel.preview.chooseAgain}">ファイルを選び直す</a><a class="btn btn-outline-secondary" th:href="@{/todo}" th:text="#{common.cancel}">キャンセル</a>
  </form>
 </main></body></html>

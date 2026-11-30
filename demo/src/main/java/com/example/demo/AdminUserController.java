@@ -3,6 +3,8 @@ package com.example.demo;
 import com.example.demo.service.AdminUserService;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,9 +21,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminUserController {
 	private final AdminUserService adminUserService;
+	private final MessageSource messageSource;
 
-	public AdminUserController(AdminUserService adminUserService) {
+	public AdminUserController(AdminUserService adminUserService, MessageSource messageSource) {
 		this.adminUserService = adminUserService;
+		this.messageSource = messageSource;
 	}
 
 	@GetMapping
@@ -48,13 +52,13 @@ public class AdminUserController {
 			RedirectAttributes redirectAttributes) {
 		String username = form.getUsername() == null ? "" : form.getUsername().trim();
 		if (form.getPassword() != null && form.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
-			bindingResult.rejectValue("password", "password.tooLong", "Password must be no longer than 72 UTF-8 bytes.");
+			bindingResult.rejectValue("password", "password.tooLong", "{validation.password.tooLong}");
 		}
 		if (form.getPassword() != null && !form.getPassword().equals(form.getConfirmPassword())) {
-			bindingResult.rejectValue("confirmPassword", "password.mismatch", "Passwords do not match.");
+			bindingResult.rejectValue("confirmPassword", "password.mismatch", "{validation.password.mismatch}");
 		}
 		if (!"USER".equals(role) && !"ADMIN".equals(role)) {
-			bindingResult.reject("role.invalid", "Select USER or ADMIN.");
+			bindingResult.reject("role.invalid", "{validation.role.invalid}");
 		}
 		if (bindingResult.hasErrors()) {
 			modelCreateState(role, enabled, model);
@@ -62,16 +66,16 @@ public class AdminUserController {
 		}
 		try {
 			if (!adminUserService.create(username, form.getPassword(), role, enabled)) {
-				bindingResult.rejectValue("username", "username.duplicate", "That username is already in use.");
+				bindingResult.rejectValue("username", "username.duplicate", "{validation.username.duplicate}");
 				modelCreateState(role, enabled, model);
 				return "admin/user-create";
 			}
 		} catch (DuplicateKeyException exception) {
-			bindingResult.rejectValue("username", "username.duplicate", "That username is already in use.");
+			bindingResult.rejectValue("username", "username.duplicate", "{validation.username.duplicate}");
 			modelCreateState(role, enabled, model);
 			return "admin/user-create";
 		}
-		redirectAttributes.addFlashAttribute("successMessage", "User created.");
+		redirectAttributes.addFlashAttribute("successMessage", message("admin.user.created"));
 		return "redirect:/admin/users";
 	}
 
@@ -95,12 +99,12 @@ public class AdminUserController {
 		UserAccount user = adminUserService.findById(id);
 		if (user == null) return "redirect:/admin/users";
 		if (!"USER".equals(role) && !"ADMIN".equals(role)) {
-			model.addAttribute("errorMessage", "Select USER or ADMIN.");
+			model.addAttribute("errorMessage", message("validation.role.invalid"));
 		} else if (newPassword != null && !newPassword.isBlank()
 				&& (newPassword.length() < 8 || newPassword.getBytes(StandardCharsets.UTF_8).length > 72)) {
-			model.addAttribute("errorMessage", "New password must be at least 8 characters and at most 72 UTF-8 bytes.");
+			model.addAttribute("errorMessage", message("admin.password.invalid"));
 		} else if (newPassword != null && !newPassword.isBlank() && !newPassword.equals(confirmPassword)) {
-			model.addAttribute("errorMessage", "Passwords do not match.");
+			model.addAttribute("errorMessage", message("validation.password.mismatch"));
 		}
 		if (model.containsAttribute("errorMessage")) {
 			user.setRole(role);
@@ -109,13 +113,13 @@ public class AdminUserController {
 			return "admin/user-edit";
 		}
 		if (!adminUserService.updateAccount(id, role, enabled, newPassword)) {
-			model.addAttribute("errorMessage", "Could not update user. The last active admin must remain enabled.");
+			model.addAttribute("errorMessage", message("admin.user.updateFailed"));
 			user.setRole(role);
 			user.setEnabled(enabled);
 			model.addAttribute("user", user);
 			return "admin/user-edit";
 		}
-		redirectAttributes.addFlashAttribute("successMessage", "User updated.");
+		redirectAttributes.addFlashAttribute("successMessage", message("admin.user.updated"));
 		return "redirect:/admin/users";
 	}
 
@@ -125,9 +129,9 @@ public class AdminUserController {
 			@AuthenticationPrincipal AuthenticatedUser currentUser,
 			RedirectAttributes redirectAttributes) {
 		if (adminUserService.delete(id, currentUser.getId())) {
-			redirectAttributes.addFlashAttribute("successMessage", "User and related ToDos deleted.");
+			redirectAttributes.addFlashAttribute("successMessage", message("admin.user.deleted"));
 		} else {
-			redirectAttributes.addFlashAttribute("errorMessage", "Could not delete this user. You cannot delete yourself or the last active admin.");
+			redirectAttributes.addFlashAttribute("errorMessage", message("admin.user.deleteFailed"));
 		}
 		return "redirect:/admin/users";
 	}
@@ -141,13 +145,17 @@ public class AdminUserController {
 			RedirectAttributes redirectAttributes) {
 		boolean updated = adminUserService.update(id, role, enabled, currentUser.getId());
 		redirectAttributes.addFlashAttribute(updated ? "successMessage" : "errorMessage", updated
-				? "User settings updated."
-				: "Could not update user. You cannot edit your own account or disable the last active admin.");
+				? message("admin.user.updated")
+				: message("admin.user.updateFailed"));
 		return "redirect:/admin/users";
 	}
 
 	private static void modelCreateState(String role, boolean enabled, Model model) {
 		model.addAttribute("role", role);
 		model.addAttribute("enabled", enabled);
+	}
+
+	private String message(String code, Object... arguments) {
+		return messageSource.getMessage(code, arguments, LocaleContextHolder.getLocale());
 	}
 }

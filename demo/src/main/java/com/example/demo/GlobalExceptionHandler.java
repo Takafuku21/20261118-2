@@ -7,6 +7,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -21,16 +23,20 @@ public class GlobalExceptionHandler {
 
 	private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 	private final boolean developmentProfile;
+	private final MessageSource messageSource;
 
-	public GlobalExceptionHandler(org.springframework.core.env.Environment environment) {
+	public GlobalExceptionHandler(
+			org.springframework.core.env.Environment environment,
+			MessageSource messageSource) {
 		this.developmentProfile = environment.acceptsProfiles(org.springframework.core.env.Profiles.of("dev"));
+		this.messageSource = messageSource;
 	}
 
 	@ExceptionHandler(TodoNotFoundException.class)
 	public ModelAndView handleNotFound(
 			TodoNotFoundException exception, HttpServletRequest request, HttpServletResponse response) {
 		logger.warn("ToDo resource not found at {}: {}", request.getRequestURI(), exception.getMessage());
-		return errorPage(HttpStatus.NOT_FOUND, "お探しのToDoは見つかりませんでした。", exception, response);
+		return errorPage(HttpStatus.NOT_FOUND, message("error.todoNotFound"), exception, response);
 	}
 
 	@ExceptionHandler(BusinessException.class)
@@ -44,7 +50,7 @@ public class GlobalExceptionHandler {
 	public ModelAndView handleAccessDenied(
 			AccessDeniedException exception, HttpServletRequest request, HttpServletResponse response) {
 		logger.warn("Access denied at {}", request.getRequestURI());
-		return errorPage(HttpStatus.FORBIDDEN, "このページを表示する権限がありません。", exception, response);
+		return errorPage(HttpStatus.FORBIDDEN, message("error.403.message"), exception, response);
 	}
 
 	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
@@ -53,16 +59,18 @@ public class GlobalExceptionHandler {
 			HttpServletRequest request,
 			HttpServletResponse response) {
 		logger.warn("Unsupported HTTP method {} at {}", exception.getMethod(), request.getRequestURI());
-		return errorPage(HttpStatus.METHOD_NOT_ALLOWED,
-				"この操作はサポートされていません。画面のボタンから操作してください。", exception, response);
+		return errorPage(HttpStatus.METHOD_NOT_ALLOWED, message("error.405.message"), exception, response);
 	}
 
 	@ExceptionHandler(Exception.class)
 	public ModelAndView handleUnexpectedException(
 			Exception exception, HttpServletRequest request, HttpServletResponse response) {
 		logger.error("Unhandled MVC exception at {}", request.getRequestURI(), exception);
-		return errorPage(HttpStatus.INTERNAL_SERVER_ERROR,
-				"予期しないエラーが発生しました。時間をおいて再度お試しください。", exception, response);
+		return errorPage(HttpStatus.INTERNAL_SERVER_ERROR, message("error.500.message"), exception, response);
+	}
+
+	private String message(String code) {
+		return messageSource.getMessage(code, null, LocaleContextHolder.getLocale());
 	}
 
 	private ModelAndView errorPage(

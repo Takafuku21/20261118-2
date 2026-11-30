@@ -5,6 +5,8 @@ import java.time.Instant;
 
 import com.example.demo.AuthenticatedUser;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -19,7 +21,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class TodoExcelController {
 	private static final String PREVIEW = TodoExcelController.class.getName() + ".preview";
 	private final TodoExcelService excel;
-	public TodoExcelController(TodoExcelService excel) { this.excel = excel; }
+	private final MessageSource messageSource;
+	public TodoExcelController(TodoExcelService excel, MessageSource messageSource) {
+		this.excel = excel;
+		this.messageSource = messageSource;
+	}
 
 	@GetMapping("/import")
 	public String form() { return "todo/excel-import"; }
@@ -39,7 +45,7 @@ public class TodoExcelController {
 	public String showPreview(HttpSession session, @AuthenticationPrincipal AuthenticatedUser user, Model model, RedirectAttributes redirect) {
 		ExcelPreview preview = (ExcelPreview) session.getAttribute(PREVIEW);
 		if (preview == null || !preview.userId().equals(user.getId()) || Instant.now().isAfter(preview.expiresAt())) {
-			redirect.addFlashAttribute("errorMessage", "プレビューがありません。有効期限は30分です。ファイルを選び直してください。");
+			redirect.addFlashAttribute("errorMessage", message("excel.error.previewExpired"));
 			return "redirect:/todo/excel/import";
 		}
 		model.addAttribute("preview", preview);
@@ -52,7 +58,7 @@ public class TodoExcelController {
 		synchronized (session) {
 			preview = (ExcelPreview) session.getAttribute(PREVIEW);
 			if (preview == null || !preview.token().equals(token) || !preview.userId().equals(user.getId())) {
-				redirect.addFlashAttribute("errorMessage", "実行済み、または無効なプレビューです。ファイルを選び直してください。");
+				redirect.addFlashAttribute("errorMessage", message("excel.error.previewInvalid"));
 				return "redirect:/todo/excel/import";
 			}
 			session.removeAttribute(PREVIEW); // A confirmation token can be used only once.
@@ -78,7 +84,7 @@ public class TodoExcelController {
 
 	@ExceptionHandler(MaxUploadSizeExceededException.class)
 	public String tooLarge(RedirectAttributes redirect) {
-		redirect.addFlashAttribute("errorMessage", "ファイルは5MB以下にしてください。");
+		redirect.addFlashAttribute("errorMessage", message("excel.error.fileTooLarge"));
 		return "redirect:/todo/excel/import";
 	}
 
@@ -87,5 +93,9 @@ public class TodoExcelController {
 				.cacheControl(CacheControl.noStore())
 				.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
 				.body(content);
+	}
+
+	private String message(String code, Object... arguments) {
+		return messageSource.getMessage(code, arguments, LocaleContextHolder.getLocale());
 	}
 }

@@ -39,13 +39,13 @@ public class RegistrationController {
 		String username = form.getUsername() == null ? "" : form.getUsername().trim();
 		if (form.getPassword() != null
 				&& form.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
-			bindingResult.rejectValue("password", "password.tooLong", "パスワードはUTF-8で72バイト以内にしてください。");
+			bindingResult.rejectValue("password", "password.tooLong", "{validation.password.tooLong}");
 		}
 		if (form.getPassword() != null && !form.getPassword().equals(form.getConfirmPassword())) {
-			bindingResult.rejectValue("confirmPassword", "password.mismatch", "確認用パスワードが一致しません。");
+			bindingResult.rejectValue("confirmPassword", "password.mismatch", "{validation.password.mismatch}");
 		}
 		if (!username.isBlank() && userMapper.findByUsername(username) != null) {
-			bindingResult.rejectValue("username", "username.duplicate", "このユーザー名は既に使用されています。");
+			bindingResult.rejectValue("username", "username.duplicate", "{validation.username.duplicate}");
 		}
 		if (bindingResult.hasErrors()) {
 			return "register";
@@ -58,7 +58,7 @@ public class RegistrationController {
 		try {
 			userMapper.insert(user);
 		} catch (DuplicateKeyException exception) {
-			bindingResult.rejectValue("username", "username.duplicate", "このユーザー名は既に使用されています。");
+			bindingResult.rejectValue("username", "username.duplicate", "{validation.username.duplicate}");
 			return "register";
 		}
 

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ja" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="ja" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>ToDo一覧</title>
+	<title th:text="#{todo.list.title}">ToDo一覧</title>
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
 		  rel="stylesheet"
 		  integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
@@ -35,18 +35,19 @@
 	</style>
 </head>
 <body>
+<div th:replace="~{fragments/language-switch :: switch}"></div>
 <main class="container py-5">
 	<div class="d-flex justify-content-end align-items-center gap-3 mb-3">
 		<span sec:authentication="name" class="text-muted"></span>
 		<form method="post" th:action="@{/logout}" class="m-0">
-			<button type="submit" class="btn btn-outline-secondary">ログアウト</button>
+			<button type="submit" class="btn btn-outline-secondary" th:text="#{todo.list.logout}">ログアウト</button>
 		</form>
 	</div>
 	<div class="d-flex justify-content-between align-items-center mb-4">
-		<h1 class="h2 mb-0">ToDo一覧</h1>
+		<h1 class="h2 mb-0" th:text="#{todo.list.title}">ToDo一覧</h1>
 		<div class="d-flex gap-2">
-			<a sec:authorize="hasRole('ADMIN')" class="btn btn-outline-primary" th:href="@{/admin/users}">Users</a>
-			<a class="btn btn-primary" href="/todo/new">新規登録</a>
+			<a sec:authorize="hasRole('ADMIN')" class="btn btn-outline-primary" th:href="@{/admin/users}" th:text="#{admin.list.heading}">Users</a>
+			<a class="btn btn-primary" href="/todo/new" th:text="#{todo.list.new}">新規登録</a>
 		</div>
 	</div>
 
@@ -56,61 +57,61 @@
 		 th:text="${errorMessage}"></div>
 
 	<div class="d-flex flex-wrap gap-2 mb-4">
-		<a class="btn btn-outline-success" th:href="@{/todo/excel/import}">Excelインポート</a>
-		<a class="btn btn-outline-secondary" th:href="@{/todo/excel/export(keyword=${keyword},categoryId=${categoryId},sort=${sort},direction=${direction})}">Excelエクスポート</a>
-		<a class="btn btn-outline-secondary" th:href="@{/todo/excel/template}">テンプレートダウンロード</a>
+		<a class="btn btn-outline-success" th:href="@{/todo/excel/import}" th:text="#{todo.list.excelImport}">Excelインポート</a>
+		<a class="btn btn-outline-secondary" th:href="@{/todo/excel/export(keyword=${keyword},categoryId=${categoryId},sort=${sort},direction=${direction})}" th:text="#{todo.list.excelExport}">Excelエクスポート</a>
+		<a class="btn btn-outline-secondary" th:href="@{/todo/excel/template}" th:text="#{todo.list.templateDownload}">テンプレートダウンロード</a>
 	</div>
 	<form method="get" action="/todo" class="row g-2 align-items-center mb-3">
 		<input type="hidden" name="page" value="0">
 		<input type="hidden" name="sort" th:value="${sort}">
 		<input type="hidden" name="direction" th:value="${direction}">
 		<div class="col-sm-8 col-md-4">
-			<label for="keyword" class="visually-hidden">タイトルで検索</label>
+			<label for="keyword" class="visually-hidden" th:text="#{todo.list.search.label}">タイトルで検索</label>
 			<input id="keyword" name="keyword" type="search" class="form-control"
-				   placeholder="タイトルで検索" th:value="${keyword}">
+				   th:placeholder="#{todo.list.search.placeholder}" th:value="${keyword}">
 		</div>
 		<div class="col-sm-8 col-md-4">
-			<label for="categoryId" class="visually-hidden">カテゴリで絞り込み</label>
+			<label for="categoryId" class="visually-hidden" th:text="#{todo.list.category.filter}">カテゴリで絞り込み</label>
 			<select id="categoryId" name="categoryId" class="form-select">
-				<option value="">すべてのカテゴリ</option>
+				<option value="" th:text="#{todo.list.category.all}">すべてのカテゴリ</option>
 				<option th:each="category : ${categories}" th:value="${category.id}"
 						th:text="${category.name}"
 						th:selected="${categoryId != null and category.id == categoryId}"></option>
 			</select>
 		</div>
 		<div class="col-auto">
-			<button type="submit" class="btn btn-primary">検索・絞り込み</button>
+			<button type="submit" class="btn btn-primary" th:text="#{common.search}">検索・絞り込み</button>
 		</div>
 		<div class="col-auto" th:if="${keyword != null or categoryId != null}">
 			<a class="btn btn-outline-secondary"
-			   th:href="@{/todo(page=0,sort=${sort},direction=${direction})}">クリア</a>
+			   th:href="@{/todo(page=0,sort=${sort},direction=${direction})}" th:text="#{common.clear}">クリア</a>
 		</div>
 		<div class="col-auto">
 			<a class="btn btn-success"
 			   th:href="@{/todo/export(keyword=${keyword},categoryId=${categoryId},sort=${sort},direction=${direction})}">
-				CSVダウンロード
+				<span th:text="#{todo.list.csvDownload}">CSVダウンロード</span>
 			</a>
 		</div>
 	</form>
 	<p class="text-muted mb-3">
-		<span th:if="${keyword != null}">検索結果: </span>
-		全<span th:text="${page.totalElements}">0</span>件中
-		<span th:text="${startItem}">0</span>-<span th:text="${endItem}">0</span>件を表示
+		<span th:if="${keyword != null}" th:text="#{todo.list.search.results}">検索結果：</span>
+		<span th:if="${#locale.language == 'ja'}" th:inline="text">[[#{todo.list.total.prefix}]]<span th:text="${page.totalElements}">0</span>[[#{todo.list.total.middle}]] <span th:text="${startItem}">0</span>-<span th:text="${endItem}">0</span>[[#{todo.list.total.suffix}]]</span>
+		<span th:unless="${#locale.language == 'ja'}" th:inline="text">[[#{todo.list.total.english.prefix}]] <span th:text="${startItem}">0</span>-<span th:text="${endItem}">0</span> [[#{todo.list.total.english.middle}]] <span th:text="${page.totalElements}">0</span> [[#{todo.list.total.english.suffix}]]</span>
 	</p>
 
 	<form id="bulk-delete-form" method="post" th:action="@{/todo/bulk-delete}"
 		  class="mb-3" th:if="${!#lists.isEmpty(todos)}">
 		<button type="button" id="bulk-delete-trigger" class="btn btn-danger" disabled>
-			選択した項目を削除
+			<span th:text="#{todo.list.bulkDelete}">選択した項目を削除</span>
 		</button>
 	</form>
 
 	<section th:if="${#lists.isEmpty(todos)}" class="card border-0 shadow-sm bg-light text-center py-5 px-3">
 		<div class="card-body">
-			<h2 th:if="${keyword != null}" class="h4 card-title mb-3">検索条件に一致するToDoがありません</h2>
-			<h2 th:unless="${keyword != null}" class="h4 card-title mb-3">ToDoがまだ登録されていません</h2>
-			<p th:unless="${keyword != null}" class="card-text text-muted mb-4">新規作成ボタンから、最初のToDoを登録しましょう。</p>
-			<a class="btn btn-primary" href="/todo/new">新規作成</a>
+			<h2 th:if="${keyword != null}" class="h4 card-title mb-3" th:text="#{todo.list.noSearchResults}">検索条件に一致するToDoがありません</h2>
+			<h2 th:unless="${keyword != null}" class="h4 card-title mb-3" th:text="#{todo.list.empty}">ToDoがまだ登録されていません</h2>
+			<p th:unless="${keyword != null}" class="card-text text-muted mb-4" th:text="#{todo.list.empty.prompt}">新規作成ボタンから、最初のToDoを登録しましょう。</p>
+			<a class="btn btn-primary" href="/todo/new" th:text="#{common.create}">新規作成</a>
 		</div>
 	</section>
 
@@ -119,46 +120,46 @@
 		<tr>
 			<th scope="col">
 				<input id="select-all-todos" type="checkbox" class="form-check-input"
-					   aria-label="全選択">
+					   th:attr="aria-label=#{todo.list.selectAll}">
 			</th>
 			<th scope="col">ID</th>
 			<th scope="col">
 				<a th:href="@{/todo(page=0,keyword=${keyword},categoryId=${categoryId},sort='title',direction=${nextTitleDirection})}">
-					タイトル
+					<span th:text="#{todo.list.titleColumn}">タイトル</span>
 					<span th:if="${sort == 'title'}" th:text="${direction == 'asc' ? '▲' : '▼'}"
 						  aria-hidden="true"></span>
 				</a>
 			</th>
 			<th scope="col">
 				<a th:href="@{/todo(page=0,keyword=${keyword},categoryId=${categoryId},sort='completed',direction=${nextCompletedDirection})}">
-					ステータス
+					<span th:text="#{todo.list.status}">ステータス</span>
 					<span th:if="${sort == 'completed'}" th:text="${direction == 'asc' ? '▲' : '▼'}"
 						  aria-hidden="true"></span>
 				</a>
 			</th>
 			<th scope="col">
 				<a th:href="@{/todo(page=0,keyword=${keyword},categoryId=${categoryId},sort='priority',direction=${nextPriorityDirection})}">
-					優先度
+					<span th:text="#{todo.list.priority}">優先度</span>
 					<span th:if="${sort == 'priority'}" th:text="${direction == 'asc' ? '▲' : '▼'}"
 						  aria-hidden="true"></span>
 				</a>
 			</th>
-			<th scope="col">カテゴリ</th>
+			<th scope="col" th:text="#{todo.list.category}">カテゴリ</th>
 			<th scope="col">
 				<a th:href="@{/todo(page=0,keyword=${keyword},categoryId=${categoryId},sort='createdAt',direction=${nextCreatedAtDirection})}">
-					作成日
+					<span th:text="#{todo.list.createdAt}">作成日</span>
 					<span th:if="${sort == 'createdAt'}" th:text="${direction == 'asc' ? '▲' : '▼'}"
 						  aria-hidden="true"></span>
 				</a>
 			</th>
 			<th scope="col">
 				<a th:href="@{/todo(page=0,keyword=${keyword},categoryId=${categoryId},sort='deadline',direction=${nextDeadlineDirection})}">
-					期限日
+					<span th:text="#{todo.list.deadline}">期限日</span>
 					<span th:if="${sort == 'deadline'}" th:text="${direction == 'asc' ? '▲' : '▼'}"
 						  aria-hidden="true"></span>
 				</a>
 			</th>
-			<th scope="col">操作</th>
+			<th scope="col" th:text="#{common.actions}">操作</th>
 		</tr>
 		</thead>
 		<tbody>
@@ -167,7 +168,7 @@
 			<td>
 				<input type="checkbox" class="form-check-input todo-checkbox" name="ids"
 					   th:value="${todo.id}" form="bulk-delete-form"
-					   th:attr="aria-label=|${todo.title}を選択|">
+					   th:attr="aria-label=#{todo.list.selectItem(${todo.title})}">
 			</td>
 			<td th:text="${todo.id}"></td>
 			<td>
@@ -175,35 +176,35 @@
 					  th:classappend="${todo.completed} ? 'text-decoration-line-through text-muted' : ''"></span>
 			</td>
 			<td>
-				<span th:if="${todo.completed}" class="badge bg-success">完了</span>
-				<span th:unless="${todo.completed}" class="badge bg-secondary">未完了</span>
+				<span th:if="${todo.completed}" class="badge bg-success" th:text="#{todo.list.completed}">完了</span>
+				<span th:unless="${todo.completed}" class="badge bg-secondary" th:text="#{todo.list.incomplete}">未完了</span>
 			</td>
 			<td>
 				<span class="badge" th:classappend="${todo.priority.cssClass}"
-					  th:text="${todo.priority.displayName}">中</span>
+					  th:text="${#messages.msg('priority.' + todo.priority.name())}">中</span>
 			</td>
 			<td>
 				<span th:if="${todo.category != null}" class="badge text-white"
 					  th:style="|background-color: ${todo.category.color};|"
 					  th:text="${todo.category.name}"></span>
-				<span th:unless="${todo.category != null}" class="text-muted">なし</span>
+				<span th:unless="${todo.category != null}" class="text-muted" th:text="#{todo.list.none}">なし</span>
 			</td>
 			<td th:text="${todo.createdAt}"></td>
 			<td th:if="${todo.deadline != null}"
-				th:text="${#temporals.format(todo.deadline, 'yyyy年MM月dd日')}"></td>
-			<td th:unless="${todo.deadline != null}" class="text-muted">未設定</td>
+				th:text="${#temporals.format(todo.deadline, #locale.language == 'ja' ? 'yyyy年MM月dd日' : 'MMM d, yyyy')}"></td>
+			<td th:unless="${todo.deadline != null}" class="text-muted" th:text="#{todo.list.notSet}">未設定</td>
 			<td>
 				<div class="d-flex gap-2">
 					<a class="btn btn-outline-primary btn-sm"
-					   th:href="@{/todo/{id}/edit(id=${todo.id})}">編集</a>
+					   th:href="@{/todo/{id}/edit(id=${todo.id})}" th:text="#{common.edit}">編集</a>
 					<form method="post" th:action="@{/todo/{id}/toggle(id=${todo.id})}">
 						<button type="submit" class="btn btn-outline-success btn-sm"
-								th:text="${todo.completed} ? '未完了に戻す' : '完了にする'"></button>
+								th:text="${#messages.msg(todo.completed ? 'todo.list.reopen' : 'todo.list.markComplete')}"></button>
 					</form>
 					<form method="post" th:action="@{/todo/{id}(id=${todo.id})}" class="d-inline">
 						<input type="hidden" name="_method" value="delete">
 						<button type="button" class="btn btn-danger btn-sm"
-								data-delete-trigger th:attr="data-todo-title=${todo.title}">削除</button>
+								data-delete-trigger th:attr="data-todo-title=${todo.title}" th:text="#{common.delete}">削除</button>
 					</form>
 				</div>
 			</td>
@@ -211,12 +212,12 @@
 		</tbody>
 	</table>
 
-	<nav th:if="${page.totalPages > 1}" aria-label="ページ送り" class="mt-4">
+	<nav th:if="${page.totalPages > 1}" th:attr="aria-label=#{todo.list.pageNavigation}" class="mt-4">
 		<ul class="pagination justify-content-center">
 			<li class="page-item" th:classappend="${page.first} ? 'disabled' : ''">
 				<a th:if="${page.hasPrevious()}" class="page-link"
-				   th:href="@{/todo(page=${page.number - 1},keyword=${keyword},categoryId=${categoryId},sort=${sort},direction=${direction})}">前へ</a>
-				<span th:unless="${page.hasPrevious()}" class="page-link">前へ</span>
+				   th:href="@{/todo(page=${page.number - 1},keyword=${keyword},categoryId=${categoryId},sort=${sort},direction=${direction})}" th:text="#{common.previous}">前へ</a>
+				<span th:unless="${page.hasPrevious()}" class="page-link" th:text="#{common.previous}">前へ</span>
 			</li>
 			<li th:each="pageNumber : ${#numbers.sequence(0, page.totalPages - 1)}"
 				class="page-item" th:classappend="${pageNumber == page.number} ? 'active' : ''">
@@ -228,33 +229,33 @@
 			</li>
 			<li class="page-item" th:classappend="${page.last} ? 'disabled' : ''">
 				<a th:if="${page.hasNext()}" class="page-link"
-				   th:href="@{/todo(page=${page.number + 1},keyword=${keyword},categoryId=${categoryId},sort=${sort},direction=${direction})}">次へ</a>
-				<span th:unless="${page.hasNext()}" class="page-link">次へ</span>
+				   th:href="@{/todo(page=${page.number + 1},keyword=${keyword},categoryId=${categoryId},sort=${sort},direction=${direction})}" th:text="#{common.next}">次へ</a>
+				<span th:unless="${page.hasNext()}" class="page-link" th:text="#{common.next}">次へ</span>
 			</li>
 		</ul>
 	</nav>
 
 	<dialog id="bulk-delete-confirmation" aria-labelledby="bulk-delete-title"
 			aria-describedby="bulk-delete-message">
-		<h2 id="bulk-delete-title" class="h5">一括削除の確認</h2>
-		<p id="bulk-delete-message" class="mb-4">
-			選択した<span id="bulk-delete-count"></span>件のToDoを削除しますか？
+		<h2 id="bulk-delete-title" class="h5" th:text="#{todo.list.bulkDelete.title}">一括削除の確認</h2>
+		<p id="bulk-delete-message" class="mb-4" th:attr="data-message-pattern=#{todo.list.bulkDelete.message}">
+			<span id="bulk-delete-count"></span>
 		</p>
 		<div class="d-flex justify-content-end gap-2">
-			<button type="button" class="btn btn-outline-secondary" data-cancel-bulk-delete>キャンセル</button>
-			<button type="button" id="confirm-bulk-delete" class="btn btn-danger">削除する</button>
+			<button type="button" class="btn btn-outline-secondary" data-cancel-bulk-delete th:text="#{common.cancel}">キャンセル</button>
+			<button type="button" id="confirm-bulk-delete" class="btn btn-danger" th:text="#{common.delete.confirm}">削除する</button>
 		</div>
 	</dialog>
 
 	<dialog id="delete-confirmation" aria-labelledby="delete-confirmation-title"
 			aria-describedby="delete-confirmation-message">
-		<h2 id="delete-confirmation-title" class="h5">削除の確認</h2>
-		<p id="delete-confirmation-message" class="mb-4">
-			「<span id="delete-target-title"></span>」を本当に削除しますか？
+		<h2 id="delete-confirmation-title" class="h5" th:text="#{todo.list.delete.title}">削除の確認</h2>
+		<p id="delete-confirmation-message" class="mb-4" th:attr="data-message-pattern=#{todo.list.delete.message}">
+			<span id="delete-target-title"></span>
 		</p>
 		<div class="d-flex justify-content-end gap-2">
-			<button type="button" class="btn btn-outline-secondary" data-cancel-delete autofocus>キャンセル</button>
-			<button type="button" id="confirm-delete" class="btn btn-danger">削除する</button>
+			<button type="button" class="btn btn-outline-secondary" data-cancel-delete autofocus th:text="#{common.cancel}">キャンセル</button>
+			<button type="button" id="confirm-delete" class="btn btn-danger" th:text="#{common.delete.confirm}">削除する</button>
 		</div>
 	</dialog>
 </main>
@@ -274,6 +275,8 @@
 		button.addEventListener("click", () => {
 			pendingDeleteForm = button.closest("form");
 			deleteTargetTitle.textContent = button.dataset.todoTitle;
+			document.getElementById("delete-confirmation-message").textContent =
+				document.getElementById("delete-confirmation-message").dataset.messagePattern.replace("{0}", button.dataset.todoTitle);
 			deleteDialog.showModal();
 		});
 	});
@@ -326,7 +329,8 @@
 			if (selectedCount === 0) {
 				return;
 			}
-			bulkDeleteCount.textContent = selectedCount;
+			bulkDeleteCount.textContent = bulkDeleteDialog.querySelector("#bulk-delete-message")
+				.dataset.messagePattern.replace("{0}", selectedCount);
 			bulkDeleteDialog.showModal();
 		});
 		document.querySelector("[data-cancel-bulk-delete]").addEventListener("click", () => {

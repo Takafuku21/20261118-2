@@ -9,15 +9,15 @@ import lombok.Data;
 @Data
 public class TodoForm {
 
-	@NotBlank(message = "作成者を入力してください")
-	@Size(max = 50, message = "作成者は50文字以内で入力してください")
+	@NotBlank(message = "{validation.todo.author.required}")
+	@Size(max = 50, message = "{validation.todo.author.size}")
 	private String author;
 
-	@NotBlank(message = "タイトルを入力してください")
-	@Size(max = 100, message = "タイトルは100文字以内で入力してください")
+	@NotBlank(message = "{validation.todo.title.required}")
+	@Size(max = 100, message = "{validation.todo.title.size}")
 	private String title;
 
-	@Size(max = 500, message = "詳細は500文字以内で入力してください")
+	@Size(max = 500, message = "{validation.todo.detail.size}")
 	private String detail;
 
 	private Priority priority = Priority.MEDIUM;

@@ -1,0 +1,5 @@
+<nav th:fragment="switch" class="container d-flex justify-content-end gap-2 pt-3" th:attr="aria-label=#{language.label}">
+	<a href="?lang=ja" th:aria-current="${#locale.language == 'ja'} ? 'page' : null">日本語</a>
+	<span aria-hidden="true">|</span>
+	<a href="?lang=en" th:aria-current="${#locale.language == 'en'} ? 'page' : null">English</a>
+</nav>

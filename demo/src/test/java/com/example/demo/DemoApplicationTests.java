@@ -21,6 +21,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -35,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -99,6 +101,39 @@ class DemoApplicationTests {
 
 	@Test
 	void contextLoads() {
+	}
+
+	@Test
+	void languageIsDetectedAndCanBeChangedForTheSession() throws Exception {
+		mockMvc.perform(get("/login").header("Accept-Language", "en-US,en;q=0.9"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("Sign in to ToDo")))
+				.andExpect(content().string(containsString("lang=\"en\"")));
+
+		MockHttpSession session = (MockHttpSession) mockMvc.perform(get("/login?lang=ja")
+						.header("Accept-Language", "en")
+						.with(csrf()))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("ToDoにログイン")))
+				.andReturn().getRequest().getSession(false);
+
+		mockMvc.perform(get("/login").session(session).header("Accept-Language", "en"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("ToDoにログイン")))
+				.andExpect(content().string(containsString("lang=\"ja\"")));
+	}
+
+	@Test
+	void registrationValidationMessagesUseTheSelectedLocale() throws Exception {
+		mockMvc.perform(post("/register")
+						.param("username", "")
+						.param("password", "")
+						.param("confirmPassword", "")
+						.header("Accept-Language", "en")
+						.with(csrf()))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("Please enter a username.")))
+				.andExpect(content().string(containsString("Please enter a password.")));
 	}
 
 	@Test

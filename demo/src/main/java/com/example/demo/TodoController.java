@@ -18,6 +18,8 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -54,16 +56,19 @@ public class TodoController {
 	private final CategoryService categoryService;
 	private final TodoAttachmentService todoAttachmentService;
 	private final FileStorageService fileStorageService;
+	private final MessageSource messageSource;
 
 	public TodoController(
 			TodoService todoService,
 			CategoryService categoryService,
 			TodoAttachmentService todoAttachmentService,
-			FileStorageService fileStorageService) {
+			FileStorageService fileStorageService,
+			MessageSource messageSource) {
 		this.todoService = todoService;
 		this.categoryService = categoryService;
 		this.todoAttachmentService = todoAttachmentService;
 		this.fileStorageService = fileStorageService;
+		this.messageSource = messageSource;
 	}
 
 	@GetMapping
@@ -151,12 +156,12 @@ public class TodoController {
 			@RequestParam("file") MultipartFile file,
 			RedirectAttributes redirectAttributes) {
 		if (todoService.findById(todoId) == null) {
-			redirectAttributes.addFlashAttribute("errorMessage", "ToDoが見つかりません");
+			redirectAttributes.addFlashAttribute("errorMessage", message("todo.error.notFound"));
 			return "redirect:/todo";
 		}
 		try {
 			todoAttachmentService.upload(todoId, file);
-			redirectAttributes.addFlashAttribute("successMessage", "ファイルを添付しました");
+			redirectAttributes.addFlashAttribute("successMessage", message("todo.attachment.uploaded"));
 		} catch (VirusDetectedException exception) {
 			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
 		} catch (AttachmentRejectedException exception) {
@@ -167,7 +172,7 @@ public class TodoController {
 		} catch (IOException exception) {
 			logger.error("Attachment upload failed for todo {}", todoId, exception);
 			redirectAttributes.addFlashAttribute(
-					"errorMessage", "添付ファイルの読み込みまたは保存に失敗しました");
+					"errorMessage", message("todo.attachment.uploadFailed"));
 		}
 		return "redirect:/todo/" + todoId + "/edit";
 	}
@@ -204,13 +209,13 @@ public class TodoController {
 		todoService.findById(todoId);
 		try {
 			if (todoAttachmentService.delete(todoId, attachmentId)) {
-				redirectAttributes.addFlashAttribute("successMessage", "添付ファイルを削除しました");
+				redirectAttributes.addFlashAttribute("successMessage", message("todo.attachment.deleted"));
 			} else {
-				redirectAttributes.addFlashAttribute("errorMessage", "添付ファイルが見つかりません");
+				redirectAttributes.addFlashAttribute("errorMessage", message("todo.attachment.notFound"));
 			}
 		} catch (IOException exception) {
 			logger.error("Attachment deletion failed for attachment {}", attachmentId, exception);
-			redirectAttributes.addFlashAttribute("errorMessage", "添付ファイルを削除できませんでした");
+			redirectAttributes.addFlashAttribute("errorMessage", message("todo.attachment.deleteFailed"));
 		}
 		return "redirect:/todo/" + todoId + "/edit";
 	}
@@ -227,12 +232,12 @@ public class TodoController {
 			@AuthenticationPrincipal AuthenticatedUser user) {
 		Todo todo = todoService.findById(id);
 		if (todo == null) {
-			redirectAttributes.addFlashAttribute("errorMessage", "ToDoが見つかりません");
+			redirectAttributes.addFlashAttribute("errorMessage", message("todo.error.notFound"));
 			return "redirect:/todo";
 		}
 		Category category = categoryId == null ? null : categoryService.findById(categoryId);
 		if (categoryId != null && category == null) {
-			redirectAttributes.addFlashAttribute("errorMessage", "カテゴリを選択し直してください");
+			redirectAttributes.addFlashAttribute("errorMessage", message("todo.category.selectAgain"));
 			return "redirect:/todo";
 		}
 		todo.setTitle(title);
@@ -241,9 +246,9 @@ public class TodoController {
 		todo.setCategory(category);
 		todo.setDeadline(deadline);
 		if (todoService.update(id, todo, scopeUserId(user))) {
-			redirectAttributes.addFlashAttribute("successMessage", "更新が完了しました");
+			redirectAttributes.addFlashAttribute("successMessage", message("todo.update.success"));
 		} else {
-			redirectAttributes.addFlashAttribute("errorMessage", "更新に失敗しました");
+			redirectAttributes.addFlashAttribute("errorMessage", message("todo.update.failed"));
 		}
 		return "redirect:/todo";
 	}
@@ -254,7 +259,7 @@ public class TodoController {
 			RedirectAttributes redirectAttributes,
 			@AuthenticationPrincipal AuthenticatedUser user) {
 		if (!todoService.toggleCompleted(id, scopeUserId(user))) {
-			redirectAttributes.addFlashAttribute("errorMessage", "完了状態の更新に失敗しました");
+			redirectAttributes.addFlashAttribute("errorMessage", message("todo.completion.updateFailed"));
 		}
 		return "redirect:/todo";
 	}
@@ -268,7 +273,7 @@ public class TodoController {
 				? null
 				: categoryService.findById(todoForm.getCategoryId());
 		if (todoForm.getCategoryId() != null && selectedCategory == null) {
-			bindingResult.rejectValue("categoryId", "category.notFound", "カテゴリを選択し直してください");
+			bindingResult.rejectValue("categoryId", "category.notFound", "{todo.category.selectAgain}");
 		}
 		if (bindingResult.hasErrors()) {
 			model.addAttribute("categories", categoryService.findAll());
@@ -289,7 +294,7 @@ public class TodoController {
 			@AuthenticationPrincipal AuthenticatedUser user) {
 		Category category = categoryId == null ? null : categoryService.findById(categoryId);
 		if (categoryId != null && category == null) {
-			redirectAttributes.addFlashAttribute("errorMessage", "カテゴリを選択し直してください");
+			redirectAttributes.addFlashAttribute("errorMessage", message("todo.category.selectAgain"));
 			return "redirect:/todo/new";
 		}
 		Todo todo = new Todo();
@@ -320,13 +325,13 @@ public class TodoController {
 			todoAttachmentService.deleteAllForTodo(id);
 		} catch (IOException exception) {
 			logger.error("Could not remove attachments for todo {}", id, exception);
-			redirectAttributes.addFlashAttribute("errorMessage", "添付ファイルを削除できませんでした");
+			redirectAttributes.addFlashAttribute("errorMessage", message("todo.attachment.deleteFailed"));
 			return "redirect:/todo";
 		}
 		if (todoService.deleteById(id, scopeUserId(user))) {
-			redirectAttributes.addFlashAttribute("successMessage", "ToDoを削除しました");
+			redirectAttributes.addFlashAttribute("successMessage", message("todo.delete.success"));
 		} else {
-			redirectAttributes.addFlashAttribute("errorMessage", "削除に失敗しました");
+			redirectAttributes.addFlashAttribute("errorMessage", message("todo.delete.failed"));
 		}
 		return "redirect:/todo";
 	}
@@ -337,7 +342,7 @@ public class TodoController {
 			RedirectAttributes redirectAttributes,
 			@AuthenticationPrincipal AuthenticatedUser user) {
 		if (ids == null || ids.isEmpty()) {
-			redirectAttributes.addFlashAttribute("errorMessage", "削除するToDoを選択してください");
+			redirectAttributes.addFlashAttribute("errorMessage", message("todo.bulkDelete.selectItems"));
 			return "redirect:/todo";
 		}
 		// Validate the entire selection before removing any files or records.
@@ -350,15 +355,15 @@ public class TodoController {
 			}
 		} catch (IOException exception) {
 			logger.error("Could not remove attachments for selected todos", exception);
-			redirectAttributes.addFlashAttribute("errorMessage", "添付ファイルを削除できませんでした");
+			redirectAttributes.addFlashAttribute("errorMessage", message("todo.attachment.deleteFailed"));
 			return "redirect:/todo";
 		}
 		int deletedCount = todoService.deleteByIds(ids, scopeUserId(user));
 		if (deletedCount > 0) {
 			redirectAttributes.addFlashAttribute(
-					"successMessage", "選択したToDoを" + deletedCount + "件削除しました");
+					"successMessage", message("todo.bulkDelete.success", deletedCount));
 		} else {
-			redirectAttributes.addFlashAttribute("errorMessage", "選択したToDoを削除できませんでした");
+			redirectAttributes.addFlashAttribute("errorMessage", message("todo.bulkDelete.failed"));
 		}
 		return "redirect:/todo";
 	}
@@ -366,6 +371,10 @@ public class TodoController {
 	private static String normalizeKeyword(String keyword) {
 		String normalizedKeyword = keyword == null ? null : keyword.trim();
 		return normalizedKeyword == null || normalizedKeyword.isEmpty() ? null : normalizedKeyword;
+	}
+
+	private String message(String code, Object... arguments) {
+		return messageSource.getMessage(code, arguments, LocaleContextHolder.getLocale());
 	}
 
 	private static Long scopeUserId(AuthenticatedUser user) {

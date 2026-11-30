@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
 <head>
 	<meta charset="UTF-8">
-	<title>Hello</title>
+	<title th:text="#{app.title}">Hello</title>
 </head>
 <body>
-	<h1 th:text="${message}">Hello! Spring Boot</h1>
+	<div th:replace="~{fragments/language-switch :: switch}"></div>
+	<h1 th:text="${message != null ? message : #messages.msg('hello.message')}">Hello! Spring Boot</h1>
 </body>
 </html>
