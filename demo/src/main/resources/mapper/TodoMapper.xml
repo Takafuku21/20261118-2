@@ -105,6 +105,13 @@
 		WHERE t.id = #{id}
 	</select>
 
+	<select id="findByIdAndUserId" resultMap="todoResultMap">
+		SELECT <include refid="todoSelectColumns"/>
+		FROM todos t
+		LEFT JOIN categories c ON c.id = t.category_id
+		WHERE t.id = #{id} AND t.user_id = #{userId}
+	</select>
+
 	<insert id="insert" parameterType="com.example.demo.Todo"
 			useGeneratedKeys="true" keyProperty="id">
 		INSERT INTO todos (user_id, title, author, completed, priority, category_id, deadline)
@@ -135,6 +142,7 @@
 	<update id="update" parameterType="com.example.demo.Todo">
 		UPDATE todos
 		SET title = #{todo.title},
+			author = #{todo.author},
 			completed = #{todo.completed},
 			priority = #{todo.priority},
 			category_id = #{todo.category.id},

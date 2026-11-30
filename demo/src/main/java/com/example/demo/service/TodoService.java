@@ -25,6 +25,14 @@ public class TodoService {
 		todoMapper.insert(todo);
 	}
 
+	public List<Todo> findAllForUser(Long userId) {
+		return todoMapper.findAll(userId, "createdAt", "desc");
+	}
+
+	public Todo findByIdForUser(Long id, Long userId) {
+		return todoMapper.findByIdAndUserId(id, userId);
+	}
+
 	public Page<Todo> findPage(
 			String keyword,
 			Long categoryId,
