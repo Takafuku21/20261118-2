@@ -65,7 +65,7 @@ public class AdminUserController {
 			return "admin/user-create";
 		}
 		try {
-			if (!adminUserService.create(username, form.getPassword(), role, enabled)) {
+			if (!adminUserService.create(username, form.getPassword(), role, enabled, form.getEmail())) {
 				bindingResult.rejectValue("username", "username.duplicate", "{validation.username.duplicate}");
 				modelCreateState(role, enabled, model);
 				return "admin/user-create";
@@ -92,6 +92,7 @@ public class AdminUserController {
 			@org.springframework.web.bind.annotation.PathVariable Long id,
 			@RequestParam String role,
 			@RequestParam(defaultValue = "false") boolean enabled,
+			@RequestParam(required = false) String email,
 			@RequestParam(required = false) String newPassword,
 			@RequestParam(required = false) String confirmPassword,
 			Model model,
@@ -100,6 +101,9 @@ public class AdminUserController {
 		if (user == null) return "redirect:/admin/users";
 		if (!"USER".equals(role) && !"ADMIN".equals(role)) {
 			model.addAttribute("errorMessage", message("validation.role.invalid"));
+		} else if (email != null && !email.isBlank()
+				&& (email.length() > 254 || !email.trim().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))) {
+			model.addAttribute("errorMessage", "メールアドレスの形式で入力してください");
 		} else if (newPassword != null && !newPassword.isBlank()
 				&& (newPassword.length() < 8 || newPassword.getBytes(StandardCharsets.UTF_8).length > 72)) {
 			model.addAttribute("errorMessage", message("admin.password.invalid"));
@@ -109,13 +113,15 @@ public class AdminUserController {
 		if (model.containsAttribute("errorMessage")) {
 			user.setRole(role);
 			user.setEnabled(enabled);
+			user.setEmail(email);
 			model.addAttribute("user", user);
 			return "admin/user-edit";
 		}
-		if (!adminUserService.updateAccount(id, role, enabled, newPassword)) {
+		if (!adminUserService.updateAccount(id, role, enabled, email, newPassword)) {
 			model.addAttribute("errorMessage", message("admin.user.updateFailed"));
 			user.setRole(role);
 			user.setEnabled(enabled);
+			user.setEmail(email);
 			model.addAttribute("user", user);
 			return "admin/user-edit";
 		}

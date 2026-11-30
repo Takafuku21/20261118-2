@@ -21,6 +21,12 @@
 			<div class="text-danger" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></div>
 		</div>
 		<div class="mb-3">
+			<label for="email" class="form-label">メールアドレス（任意・通知用）</label>
+			<input id="email" type="email" class="form-control" th:field="*{email}"
+				   autocomplete="email" maxlength="254">
+			<div class="text-danger" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+		</div>
+		<div class="mb-3">
 			<label for="password" class="form-label" th:text="#{register.password}">パスワード（8文字以上）</label>
 			<input id="password" type="password" class="form-control" th:field="*{password}"
 				   autocomplete="new-password" minlength="8" required>

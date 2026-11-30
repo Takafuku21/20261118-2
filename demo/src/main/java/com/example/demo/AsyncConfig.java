@@ -53,8 +53,7 @@ public class AsyncConfig implements AsyncConfigurer {
 	@Override
 	public AsyncUncaughtExceptionHandler getAsyncUncaughtExceptionHandler() {
 		return (Throwable exception, Method method, Object... params) -> {
-			logger.error("Uncaught exception in async method {} with arguments {}", method.toGenericString(), params,
-					exception);
+			logger.error("Uncaught exception in async method {}", method.toGenericString(), exception);
 			eventPublisher.publishEvent(new AsyncTaskFailureEvent(method.toGenericString(), exception.getMessage()));
 		};
 	}

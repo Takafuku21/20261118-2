@@ -49,6 +49,12 @@ public class AdminUserService {
 	@PreAuthorize("hasRole('ADMIN')")
 	@Transactional
 	public boolean create(String username, String rawPassword, String role, boolean enabled) {
+		return create(username, rawPassword, role, enabled, null);
+	}
+
+	@PreAuthorize("hasRole('ADMIN')")
+	@Transactional
+	public boolean create(String username, String rawPassword, String role, boolean enabled, String email) {
 		if (username == null || username.isBlank() || rawPassword == null
 				|| !("ADMIN".equals(role) || "USER".equals(role)) || userMapper.findByUsername(username) != null) {
 			return false;
@@ -57,6 +63,7 @@ public class AdminUserService {
 		account.setUsername(username);
 		account.setPassword(passwordEncoder.encode(rawPassword));
 		account.setRole(role);
+		account.setEmail(normalizeEmail(email));
 		account.setEnabled(enabled);
 		return userMapper.insert(account) == 1;
 	}
@@ -83,6 +90,13 @@ public class AdminUserService {
 	@PreAuthorize("hasRole('ADMIN')")
 	@Transactional
 	public boolean updateAccount(Long id, String role, boolean enabled, String rawPassword) {
+		UserAccount current = id == null ? null : userMapper.findById(id);
+		return updateAccount(id, role, enabled, current == null ? null : current.getEmail(), rawPassword);
+	}
+
+	@PreAuthorize("hasRole('ADMIN')")
+	@Transactional
+	public boolean updateAccount(Long id, String role, boolean enabled, String email, String rawPassword) {
 		if (id == null || !("ADMIN".equals(role) || "USER".equals(role))) {
 			return false;
 		}
@@ -92,6 +106,7 @@ public class AdminUserService {
 		}
 		target.setRole(role);
 		target.setEnabled(enabled);
+		target.setEmail(normalizeEmail(email));
 		if (rawPassword == null || rawPassword.isBlank()) {
 			return userMapper.updateAdminFields(target) == 1;
 		}
@@ -133,5 +148,9 @@ public class AdminUserService {
 	private boolean isLastActiveAdmin(UserAccount target, String nextRole, boolean nextEnabled) {
 		return "ADMIN".equals(target.getRole()) && target.isEnabled()
 				&& (!"ADMIN".equals(nextRole) || !nextEnabled) && userMapper.countActiveAdmins() <= 1;
+	}
+
+	private static String normalizeEmail(String email) {
+		return email == null || email.isBlank() ? null : email.trim();
 	}
 }

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<body>
+<h1>ToDoを登録しました</h1>
+<p>次のToDoを登録しました。</p>
+<ul>
+    <li>タイトル: <span th:text="${title}">サンプルタスク</span></li>
+    <li th:if="${deadline != null}">期限: <span th:text="${deadline}">2026-12-31</span></li>
+</ul>
+</body>
+</html>

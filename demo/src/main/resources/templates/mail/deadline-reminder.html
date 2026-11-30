@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<body>
+<h1>期限が近いToDoのお知らせ</h1>
+<p><span th:text="${username}">ユーザー</span> さん、次のToDoの期限が近づいています。</p>
+<ul>
+    <li th:each="reminder : ${reminders}">
+        <strong th:text="${reminder.title}">タスク</strong>
+        （期限: <time th:text="${reminder.deadline}">2026-12-31</time>）
+    </li>
+</ul>
+<p>ToDoアプリにログインして内容をご確認ください。</p>
+</body>
+</html>

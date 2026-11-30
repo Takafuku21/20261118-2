@@ -156,4 +156,17 @@
 		WHERE id = #{id}
 		<if test="userId != null">AND user_id = #{userId}</if>
 	</update>
+
+	<select id="findDueReminders" resultType="com.example.demo.TodoReminder">
+		SELECT t.id AS todo_id, u.id AS user_id, u.username, u.email,
+		       t.title, t.deadline
+		FROM todos t
+		JOIN users u ON u.id = t.user_id
+		WHERE t.completed = FALSE
+		  AND u.enabled = TRUE
+		  AND u.email IS NOT NULL
+		  AND TRIM(u.email) != ''
+		  AND t.deadline BETWEEN #{from} AND #{to}
+		ORDER BY u.id, t.deadline, t.id
+	</select>
 </mapper>

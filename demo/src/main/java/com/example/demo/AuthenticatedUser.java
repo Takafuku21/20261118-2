@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 public class AuthenticatedUser implements UserDetails {
 	private final Long id;
 	private final String username;
+	private final String email;
 	private final String password;
 	private final List<GrantedAuthority> authorities;
 	private final boolean enabled;
@@ -17,6 +18,7 @@ public class AuthenticatedUser implements UserDetails {
 	public AuthenticatedUser(UserAccount account, String authority) {
 		this.id = account.getId();
 		this.username = account.getUsername();
+		this.email = account.getEmail();
 		this.password = account.getPassword();
 		this.enabled = account.isEnabled();
 		this.authorities = List.of((GrantedAuthority) () -> authority);
@@ -24,6 +26,7 @@ public class AuthenticatedUser implements UserDetails {
 
 	public Long getId() { return id; }
 	@Override public String getUsername() { return username; }
+	public String getEmail() { return email; }
 	@Override public String getPassword() { return password; }
 	@Override public Collection<? extends GrantedAuthority> getAuthorities() { return authorities; }
 	@Override public boolean isAccountNonExpired() { return true; }

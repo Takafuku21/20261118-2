@@ -7,7 +7,7 @@ import java.util.List;
 import com.example.demo.service.CategoryService;
 import com.example.demo.service.TodoService;
 import com.example.demo.service.TodoAttachmentService;
-import com.example.demo.service.NotificationService;
+import com.example.demo.service.MailService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -31,17 +31,17 @@ public class TodoApiController {
 	private final TodoService todoService;
 	private final CategoryService categoryService;
 	private final TodoAttachmentService todoAttachmentService;
-	private final NotificationService notificationService;
+	private final MailService mailService;
 
 	public TodoApiController(
 			TodoService todoService,
 			CategoryService categoryService,
 			TodoAttachmentService todoAttachmentService,
-			NotificationService notificationService) {
+			MailService mailService) {
 		this.todoService = todoService;
 		this.categoryService = categoryService;
 		this.todoAttachmentService = todoAttachmentService;
-		this.notificationService = notificationService;
+		this.mailService = mailService;
 	}
 
 	@GetMapping
@@ -73,7 +73,12 @@ public class TodoApiController {
 		}
 		Todo todo = toTodo(request, user.getId(), category);
 		todoService.register(todo);
-		notificationService.sendTodoCreatedNotification(user.getId(), todo.getId(), todo.getTitle());
+		mailService.sendTodoCreatedNotification(user.getEmail(), todo.getTitle(), todo.getDeadline())
+				.whenComplete((ignored, failure) -> {
+					if (failure != null) {
+						mailService.logAsyncFailure("ToDo creation notification for user " + user.getId(), failure);
+					}
+				});
 		todo = todoService.findByIdForUser(todo.getId(), user.getId());
 		URI location = uriBuilder.path("/api/todo/{id}").buildAndExpand(todo.getId()).toUri();
 		return ResponseEntity.created(location).body(ApiResponse.success("ToDoを作成しました", todo));

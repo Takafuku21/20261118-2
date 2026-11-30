@@ -18,6 +18,11 @@
 			<div class="text-danger" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></div>
 		</div>
 		<div class="mb-3">
+			<label for="email" class="form-label">Email for notifications (optional)</label>
+			<input id="email" class="form-control" type="email" th:field="*{email}" maxlength="254" autocomplete="email">
+			<div class="text-danger" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+		</div>
+		<div class="mb-3">
 			<label for="password" class="form-label" th:text="#{admin.password}">Password (8 or more characters)</label>
 			<input id="password" class="form-control" type="password" th:field="*{password}" minlength="8" required>
 			<div class="text-danger" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>

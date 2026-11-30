@@ -12,7 +12,7 @@ import com.example.demo.service.CategoryService;
 import com.example.demo.service.FileStorageService;
 import com.example.demo.service.TodoService;
 import com.example.demo.service.TodoAttachmentService;
-import com.example.demo.service.NotificationService;
+import com.example.demo.service.MailService;
 import com.example.demo.service.VirusDetectedException;
 import com.example.demo.service.VirusScanUnavailableException;
 import jakarta.validation.Valid;
@@ -54,7 +54,7 @@ public class TodoController {
 	private static final Logger logger = LoggerFactory.getLogger(TodoController.class);
 
 	private final TodoService todoService;
-	private final NotificationService notificationService;
+	private final MailService mailService;
 	private final CategoryService categoryService;
 	private final TodoAttachmentService todoAttachmentService;
 	private final FileStorageService fileStorageService;
@@ -66,9 +66,9 @@ public class TodoController {
 			TodoAttachmentService todoAttachmentService,
 			FileStorageService fileStorageService,
 			MessageSource messageSource,
-			NotificationService notificationService) {
+			MailService mailService) {
 		this.todoService = todoService;
-		this.notificationService = notificationService;
+		this.mailService = mailService;
 		this.categoryService = categoryService;
 		this.todoAttachmentService = todoAttachmentService;
 		this.fileStorageService = fileStorageService;
@@ -310,7 +310,12 @@ public class TodoController {
 		todo.setCategory(category);
 		todo.setDeadline(deadline);
 		todoService.register(todo);
-		notificationService.sendTodoCreatedNotification(user.getId(), todo.getId(), todo.getTitle());
+		mailService.sendTodoCreatedNotification(user.getEmail(), todo.getTitle(), todo.getDeadline())
+				.whenComplete((ignored, failure) -> {
+					if (failure != null) {
+						mailService.logAsyncFailure("ToDo creation notification for user " + user.getId(), failure);
+					}
+				});
 		return "redirect:/todo";
 	}
 

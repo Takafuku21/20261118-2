@@ -53,6 +53,7 @@ public class RegistrationController {
 
 		UserAccount user = new UserAccount();
 		user.setUsername(username);
+		user.setEmail(form.getEmail() == null || form.getEmail().isBlank() ? null : form.getEmail().trim());
 		user.setPassword(passwordEncoder.encode(form.getPassword()));
 		user.setRole("USER");
 		try {

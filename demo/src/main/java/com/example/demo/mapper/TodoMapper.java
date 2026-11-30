@@ -1,10 +1,12 @@
 package com.example.demo.mapper;
 
 import java.util.List;
+import java.time.LocalDate;
 
 import org.apache.ibatis.annotations.Param;
 
 import com.example.demo.Todo;
+import com.example.demo.TodoReminder;
 
 public interface TodoMapper {
 
@@ -55,4 +57,8 @@ public interface TodoMapper {
 	int update(@Param("todo") Todo todo, @Param("userId") Long userId);
 
 	int toggleCompleted(@Param("id") Long id, @Param("userId") Long userId);
+
+	List<TodoReminder> findDueReminders(
+			@Param("from") LocalDate from,
+			@Param("to") LocalDate to);
 }
