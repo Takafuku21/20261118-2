@@ -52,7 +52,7 @@ public class TodoApiController {
 			@PathVariable Long id, @AuthenticationPrincipal AuthenticatedUser user) {
 		Todo todo = todoService.findByIdForUser(id, user.getId());
 		if (todo == null) {
-			return ResponseEntity.status(404).body(ApiResponse.failure("ToDoが見つかりません"));
+			throw new TodoNotFoundException(id);
 		}
 		return ResponseEntity.ok(ApiResponse.success("ToDoを取得しました", todo));
 	}
@@ -65,7 +65,7 @@ public class TodoApiController {
 			UriComponentsBuilder uriBuilder) {
 		Category category = findCategory(request.categoryId());
 		if (request.categoryId() != null && category == null) {
-			return ResponseEntity.status(404).body(ApiResponse.failure("カテゴリが見つかりません"));
+			throw new TodoNotFoundException("カテゴリが見つかりません: " + request.categoryId());
 		}
 		Todo todo = toTodo(request, user.getId(), category);
 		todoService.register(todo);
@@ -82,15 +82,15 @@ public class TodoApiController {
 			@AuthenticationPrincipal AuthenticatedUser user) {
 		Todo existing = todoService.findByIdForUser(id, user.getId());
 		if (existing == null) {
-			return ResponseEntity.status(404).body(ApiResponse.failure("ToDoが見つかりません"));
+			throw new TodoNotFoundException(id);
 		}
 		Category category = findCategory(request.categoryId());
 		if (request.categoryId() != null && category == null) {
-			return ResponseEntity.status(404).body(ApiResponse.failure("カテゴリが見つかりません"));
+			throw new TodoNotFoundException("カテゴリが見つかりません: " + request.categoryId());
 		}
 		Todo update = toTodo(request, user.getId(), category);
 		if (!todoService.update(id, update, user.getId())) {
-			return ResponseEntity.status(404).body(ApiResponse.failure("ToDoが見つかりません"));
+			throw new TodoNotFoundException(id);
 		}
 		Todo todo = todoService.findByIdForUser(id, user.getId());
 		return ResponseEntity.ok(ApiResponse.success("ToDoを更新しました", todo));
@@ -101,15 +101,15 @@ public class TodoApiController {
 	public ResponseEntity<?> delete(
 			@PathVariable Long id, @AuthenticationPrincipal AuthenticatedUser user) {
 		if (todoService.findByIdForUser(id, user.getId()) == null) {
-			return ResponseEntity.status(404).body(ApiResponse.failure("ToDoが見つかりません"));
+			throw new TodoNotFoundException(id);
 		}
 		try {
 			todoAttachmentService.deleteAllForTodo(id);
 		} catch (IOException exception) {
-			return ResponseEntity.badRequest().body(ApiResponse.failure("添付ファイルを削除できませんでした"));
+			throw new BusinessException("添付ファイルを削除できませんでした", exception);
 		}
 		if (!todoService.deleteById(id, user.getId())) {
-			return ResponseEntity.status(404).body(ApiResponse.failure("ToDoが見つかりません"));
+			throw new TodoNotFoundException(id);
 		}
 		return ResponseEntity.noContent().build();
 	}
