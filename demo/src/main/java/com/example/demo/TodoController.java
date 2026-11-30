@@ -12,6 +12,7 @@ import com.example.demo.service.CategoryService;
 import com.example.demo.service.FileStorageService;
 import com.example.demo.service.TodoService;
 import com.example.demo.service.TodoAttachmentService;
+import com.example.demo.service.NotificationService;
 import com.example.demo.service.VirusDetectedException;
 import com.example.demo.service.VirusScanUnavailableException;
 import jakarta.validation.Valid;
@@ -53,6 +54,7 @@ public class TodoController {
 	private static final Logger logger = LoggerFactory.getLogger(TodoController.class);
 
 	private final TodoService todoService;
+	private final NotificationService notificationService;
 	private final CategoryService categoryService;
 	private final TodoAttachmentService todoAttachmentService;
 	private final FileStorageService fileStorageService;
@@ -63,8 +65,10 @@ public class TodoController {
 			CategoryService categoryService,
 			TodoAttachmentService todoAttachmentService,
 			FileStorageService fileStorageService,
-			MessageSource messageSource) {
+			MessageSource messageSource,
+			NotificationService notificationService) {
 		this.todoService = todoService;
+		this.notificationService = notificationService;
 		this.categoryService = categoryService;
 		this.todoAttachmentService = todoAttachmentService;
 		this.fileStorageService = fileStorageService;
@@ -306,6 +310,7 @@ public class TodoController {
 		todo.setCategory(category);
 		todo.setDeadline(deadline);
 		todoService.register(todo);
+		notificationService.sendTodoCreatedNotification(user.getId(), todo.getId(), todo.getTitle());
 		return "redirect:/todo";
 	}
 
